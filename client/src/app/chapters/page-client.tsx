@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
 import ChapterCard from "@/components/chapter-card";
+import { Button } from "@/components/ui/button";
 import { useChapters } from "@/hooks/useChapters";
 
 import ChapterClient from "./[id]/chapter-client";
-import { normaliseChapterPage } from "./page-query";
+import { chapterErrorMessage, normaliseChapterPage } from "./page-query";
 
 export default function ChaptersClient() {
   const chapterId = useSearchParams().get("chapter");
@@ -30,6 +31,7 @@ function ChapterList() {
     isLoading,
     isError,
     error,
+    refetch,
   } = useChapters(page, pageSize);
 
   if (isLoading) {
@@ -37,16 +39,19 @@ function ChapterList() {
   }
 
   if (isError) {
-    if (error.status === 404) {
-      return <p className="mt-12">No Chapters available for viewing.</p>;
+    const status = error.response?.status ?? error.status;
+
+    if (status === 404) {
+      return <p className="mt-12">{chapterErrorMessage(status)}</p>;
     }
-    console.log(error);
 
     return (
-      <p className="mt-12">
-        Error loading chapters. If refreshing doesn't work, please contact an
-        administrator.
-      </p>
+      <div className="mt-12 flex flex-col items-center gap-4 text-center">
+        <p>{chapterErrorMessage(status)}</p>
+        <Button type="button" variant="outline" onClick={() => refetch()}>
+          Try again
+        </Button>
+      </div>
     );
   }
 
@@ -54,10 +59,12 @@ function ChapterList() {
 
   if (!chapters) {
     return (
-      <p className="mt-4 px-6">
-        Error loading chapters. If refreshing doesn't work, please contact an
-        administrator.
-      </p>
+      <div className="mt-12 flex flex-col items-center gap-4 text-center">
+        <p>{chapterErrorMessage(undefined)}</p>
+        <Button type="button" variant="outline" onClick={() => refetch()}>
+          Try again
+        </Button>
+      </div>
     );
   }
 

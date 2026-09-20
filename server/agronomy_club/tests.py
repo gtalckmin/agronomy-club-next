@@ -505,3 +505,16 @@ class ChapterAPISmokeTests(APITestCase):
     def tearDown(self):
         Chapter.objects.all().delete()
         super().tearDown()
+
+
+class ChapterOriginConfigurationTests(SimpleTestCase):
+    def test_org_public_origins_are_supported_in_production_configuration(self):
+        self.assertIn(
+            "https://agronomyclub.org",
+            settings.PRODUCTION_FRONTEND_ORIGINS,
+        )
+        self.assertIn(
+            "https://www.agronomyclub.org",
+            settings.PRODUCTION_FRONTEND_ORIGINS,
+        )
+        self.assertIn("admin.agronomyclub.org", settings.PRODUCTION_ADMIN_HOSTS)

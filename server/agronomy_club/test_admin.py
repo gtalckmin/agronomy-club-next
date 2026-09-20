@@ -211,3 +211,28 @@ class MemberAdministrationTests(TestCase):
         self.assertEqual(response.status_code, 200)
         filter_paths = [filter_spec.field_path for filter_spec in response.context["cl"].filter_specs]
         self.assertIn("position", filter_paths)
+
+    def test_admin_dashboard_shows_operations_metrics_and_quick_links(self):
+        self.client.force_login(self.staff_user)
+
+        response = self.client.get(reverse("admin:index"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Agronomy Club operations")
+        for label in (
+            "Chapters",
+            "Members",
+            "Events",
+            "Resources",
+            "Quizzes",
+            "Memberships",
+        ):
+            self.assertContains(response, label)
+        self.assertContains(
+            response,
+            reverse("admin:agronomy_club_chapter_changelist"),
+        )
+        self.assertContains(
+            response,
+            reverse("admin:agronomy_club_user_changelist"),
+        )

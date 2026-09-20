@@ -17,5 +17,8 @@ RUN poetry install
 
 COPY ./server ./
 
+RUN APP_ENV=DEVELOPMENT API_SECRET_KEY=collectstatic-build-only \
+    python manage.py collectstatic --noinput
+
 RUN chmod +x /entrypoint.sh
 CMD ["/entrypoint.sh"]

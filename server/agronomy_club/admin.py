@@ -36,6 +36,8 @@ class ChaptersAdmin(unfold.admin.ModelAdmin):
 class QuizAdmin(unfold.admin.ModelAdmin):
     list_display = ('id', 'name', 'public', 'chapter', 'upload_date')
     search_fields = ('id', 'name', 'chapter__name')
+    autocomplete_fields = ('chapter',)
+    list_select_related = ('chapter',)
 
 
 @admin.register(ResourceTypeTag)
@@ -59,6 +61,8 @@ class ResourceAdmin(unfold.admin.ModelAdmin):
     list_display = ('id', 'name', 'public', 'link', 'chapter', 'upload_date')
     search_fields = ('id', 'name', 'link')
     list_filter = ('type_tags', 'chapter')
+    autocomplete_fields = ('chapter',)
+    list_select_related = ('chapter',)
 
 
 @admin.register(Event)
@@ -66,6 +70,8 @@ class EventAdmin(unfold.admin.ModelAdmin):
     list_display = ('id', 'title', 'location', 'date', 'chapter')
     search_fields = ('id', 'title', 'location', 'chapter__name')
     list_filter = ('chapter',)
+    autocomplete_fields = ('chapter',)
+    list_select_related = ('chapter',)
 
 
 @admin.register(User)
@@ -104,6 +110,8 @@ class ChapterMembershipsAdmin(unfold.admin.ModelAdmin):
     list_display = ('id', 'member', 'chapter', 'chapter_role', 'position')
     search_fields = ('id', 'user_id__full_name', 'user_id__email', 'chapter_id__name')
     list_filter = ('chapter_id', 'chapter_role', 'position')
+    autocomplete_fields = ('user_id', 'chapter_id')
+    list_select_related = ('user_id', 'chapter_id')
 
     @admin.display(description="Member", ordering="user_id__full_name")
     def member(self, membership):

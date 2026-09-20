@@ -7,3 +7,11 @@ DATABASES = {
         "NAME": ":memory:",
     }
 }
+
+# Keep admin template tests independent from the production collectstatic step.
+STORAGES = {
+    **STORAGES,
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+    },
+}

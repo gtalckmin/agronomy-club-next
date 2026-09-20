@@ -29,7 +29,7 @@ gcloud config set project agronomy-club
 gcloud services enable run.googleapis.com sqladmin.googleapis.com secretmanager.googleapis.com cloudbuild.googleapis.com firestore.googleapis.com identitytoolkit.googleapis.com
 ```
 
-Confirm that Firebase Authentication has email/password enabled and that `agronomy-club.web.app` is an authorised domain. Do not use mobile email-link authentication or Cordova OAuth; the web client uses Firebase's supported email/password, email-verification, and password-reset paths.
+Confirm that Firebase Authentication has email/password and Google enabled. The authorised domains include `agronomy-club.web.app`, `agronomyclub.org`, and `www.agronomyclub.org`. The web client uses Firebase's supported email/password, email-verification, password-reset, and Google popup sign-in paths; do not use mobile email-link authentication or Cordova OAuth.
 
 ## API release
 
@@ -39,8 +39,8 @@ Build and deploy the Django API with `deploy/cloudbuild-api-prod.yaml`. The rele
 APP_ENV=PRODUCTION
 FIREBASE_PROJECT_ID=agronomy-club
 FRONTEND_URL=https://agronomy-club.web.app
-FRONTEND_EXTRA_ORIGINS=https://www.agronomyclub.au
-API_ALLOWED_HOSTS=<generated-production-cloud-run-host>
+FRONTEND_EXTRA_ORIGINS=https://www.agronomyclub.au https://agronomyclub.org https://www.agronomyclub.org
+API_ALLOWED_HOSTS=<generated-production-cloud-run-host> admin.agronomyclub.org
 POSTGRES_NAME=agronomy_club
 POSTGRES_USER=agronomy_club
 POSTGRES_HOST=/cloudsql/agronomy-club:asia-southeast1:agronomy-club-postgres-prod
@@ -56,7 +56,7 @@ curl --fail --silent --show-error https://<production-api-host>/api/healthcheck/
 curl --fail --silent --show-error -o /dev/null -w '%{http_code}\n' https://<production-api-host>/admin/
 ```
 
-The expected responses are `Pong!` and HTTP `200` for the Django Admin sign-in page. Record the Cloud Run revision, image digest, migration execution, API host, and deployment timestamp below before changing Hosting traffic.
+The expected responses are `Pong!` and HTTP `200` for the Django Admin sign-in page. Record the Cloud Run revision, image digest, migration execution, API host, and deployment timestamp below before changing Hosting traffic. Also verify the API reflects `https://agronomyclub.org` and `https://www.agronomyclub.org` as allowed origins when those hosts are serving the static client.
 
 | Release field               | Recorded value                                                            |
 | --------------------------- | ------------------------------------------------------------------------- |
@@ -66,6 +66,21 @@ The expected responses are `Pong!` and HTTP `200` for the Django Admin sign-in p
 | Migration execution         | `agronomy-club-migrate-prod-tk64s`                                        |
 | Production API host         | `agronomy-club-api-prod-869412139245.asia-southeast1.run.app`             |
 | Deployment timestamp (AWST) | 19 September 2026 19:25                                                   |
+
+### 20 September 2026: Admin dashboard redesign
+
+The production API was rebuilt with WhiteNoise static-file serving and the
+branded Unfold operations dashboard. Cloud Run now serves the new revision at
+100% traffic. The permanent admin hostname was also verified over HTTPS.
+
+| Release field               | Recorded value                                                            |
+| --------------------------- | ------------------------------------------------------------------------- |
+| Cloud Build                 | `eb571523-719b-4f7a-942d-196bf78f3fa2`                                   |
+| API image digest            | `sha256:261ba4766423c4376d9465f17a26d7b97e9e8d0d00d6d971691d2a2c65720348` |
+| Cloud Run revision           | `agronomy-club-api-prod-00004-t86`                                       |
+| Production admin URL        | `https://admin.agronomyclub.org/admin/`                                  |
+| Static asset verification    | Unfold CSS and dashboard CSS returned HTTP 200                            |
+| Deployment timestamp (AWST) | 20 September 2026 12:54                                                   |
 
 ## Deferred Firestore member import
 

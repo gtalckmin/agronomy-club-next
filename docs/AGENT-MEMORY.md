@@ -13,7 +13,9 @@ This is concise persistent context for future operators and coding agents. Read 
 - API CORS permits `https://agronomy-club.web.app` and `https://www.agronomyclub.au`.
 - One UWA chapter exists in production. Legacy Firestore `users` have **not** been imported. The importer must remain dry-run-only until separately approved.
 - Firebase Authentication is member identity. Django Admin is separate staff access. The direct Admin fallback is the production Cloud Run host `/admin/`.
-- `admin.agronomyclub.org` is planned, not provisioned. Do not assume any `.org` public-domain configuration is live.
+- The permanent Django Admin address is `https://admin.agronomyclub.org/admin/`; it is mapped to Cloud Run and its login route and collected CSS were verified over HTTPS on 20 September 2026.
+- The admin dashboard uses Unfold plus the project stylesheet at `server/static/css/admin-dashboard.css`. WhiteNoise serves collected static assets from the production image; the Docker build must retain the `collectstatic` step.
+- The active admin release is Cloud Run revision `agronomy-club-api-prod-00004-t86`, built by Cloud Build `eb571523-719b-4f7a-942d-196bf78f3fa2`. Dashboard/admin changes are covered by the targeted Django suite; the final verification ran 45 tests successfully.
 - Production secrets stay in Secret Manager. Never request, print, commit, or expose their values. The bootstrap-admin password retrieval command is in `ADMIN-ACCESS.md`.
 
 ## Always do before production work
