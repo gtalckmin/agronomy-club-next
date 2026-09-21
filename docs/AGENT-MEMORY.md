@@ -15,7 +15,8 @@ This is concise persistent context for future operators and coding agents. Read 
 - Firebase Authentication is member identity. Django Admin is separate staff access. The direct Admin fallback is the production Cloud Run host `/admin/`.
 - The permanent Django Admin address is `https://admin.agronomyclub.org/admin/`; it is mapped to Cloud Run and its login route and collected CSS were verified over HTTPS on 20 September 2026.
 - The admin dashboard uses Unfold plus the project stylesheet at `server/static/css/admin-dashboard.css`. WhiteNoise serves collected static assets from the production image; the Docker build must retain the `collectstatic` step.
-- The active admin release is Cloud Run revision `agronomy-club-api-prod-00004-t86`, built by Cloud Build `eb571523-719b-4f7a-942d-196bf78f3fa2`. Dashboard/admin changes are covered by the targeted Django suite; the final verification ran 45 tests successfully.
+- The active admin release is Cloud Run revision `agronomy-club-api-prod-00005-2qp`, built by Cloud Build `eb571523-719b-4f7a-942d-196bf78f3fa2`. Dashboard/admin changes are covered by the targeted Django suite; the final verification ran 45 tests successfully.
+- Production Cloud Run uses request-based billing (`run.googleapis.com/cpu-throttling: true`) because the Django container has no background worker or scheduler. Preserve this setting unless a background workload is introduced.
 - Production secrets stay in Secret Manager. Never request, print, commit, or expose their values. The bootstrap-admin password retrieval command is in `ADMIN-ACCESS.md`.
 
 ## Always do before production work

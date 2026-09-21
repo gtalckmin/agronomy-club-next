@@ -82,6 +82,23 @@ branded Unfold operations dashboard. Cloud Run now serves the new revision at
 | Static asset verification    | Unfold CSS and dashboard CSS returned HTTP 200                            |
 | Deployment timestamp (AWST) | 20 September 2026 12:54                                                   |
 
+### 22 September 2026: Cost optimization
+
+The staging Cloud SQL instance remains intact but was stopped temporarily with
+activation policy `NEVER`. Production Cloud Run was changed to request-based
+billing because the Django container runs only Gunicorn request handling and
+has no background worker or scheduler. The new revision preserved 100% traffic
+and passed API health, admin login, and public-site smoke checks.
+
+| Cost-control field              | Recorded value                                                   |
+| -------------------------------- | --------------------------------------------------------------- |
+| Staging Cloud SQL                | `agronomy-club-postgres-staging`, `STOPPED`, `NEVER`            |
+| Production Cloud Run revision   | `agronomy-club-api-prod-00005-2qp`                              |
+| Cloud Run billing mode           | Request-based (`cpu-throttling: true`)                         |
+| API healthcheck                  | HTTP 200                                                        |
+| Admin login                      | HTTP 200, redirected to `/admin/login/`                        |
+| Public website                   | HTTP 200                                                        |
+
 ## Deferred Firestore member import
 
 The importer is safe by default. It reads only Firestore `users/{uid}` documents and writes no member record unless the job runs with `--apply`. It queries Firebase Authentication for the authoritative email and skips a Firestore document if the UID, name, role, or optional source email is invalid. Existing Django profiles are never overwritten. Do not run this section as part of the initial website promotion; it is retained as the documented procedure for a later member migration.

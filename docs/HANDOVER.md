@@ -32,7 +32,8 @@ The application provides chapters, events, resources, quizzes, alumni, Firebase 
 | Firebase Hosting site           | `agronomy-club`                                                           |
 | Frontend source                 | `client/`, built as a static export                                       |
 | Production API                  | Cloud Run `agronomy-club-api-prod`, `asia-southeast1`                     |
-| API revision                    | `agronomy-club-api-prod-00004-t86`, 100% traffic at verification          |
+| API revision                    | `agronomy-club-api-prod-00005-2qp`, 100% traffic at verification          |
+| Cloud Run billing               | Request-based billing; CPU throttling enabled                             |
 | API origin compiled into client | `https://agronomy-club-api-prod-869412139245.asia-southeast1.run.app/api` |
 | Cloud Run reported URL          | `https://agronomy-club-api-prod-q7uvfi4yhq-as.a.run.app`                  |
 | Database                        | Cloud SQL `agronomy-club-postgres-prod`, PostgreSQL 16                    |
