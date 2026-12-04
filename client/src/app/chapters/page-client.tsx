@@ -1,32 +1,27 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 
 import ChapterCard from "@/components/chapter-card";
 import { useChapters } from "@/hooks/useChapters";
 
+import ChapterClient from "./[id]/chapter-client";
+import { normaliseChapterPage } from "./page-query";
+
 export default function ChaptersClient() {
-  const [page, setPage] = useState(1);
+  const chapterId = useSearchParams().get("chapter");
 
-  const router = useRouter();
+  if (chapterId) {
+    return <ChapterClient chapterId={chapterId} />;
+  }
+
+  return <ChapterList />;
+}
+
+function ChapterList() {
   const params = useSearchParams();
-
-  useEffect(() => {
-    router.push(`/chapters?page=${page}`);
-  }, [page]);
-
-  // effectively normalise page param to a valid number
-  useEffect(() => {
-    const pageAsNum = Number(params.get("page"));
-    if (pageAsNum !== null && !isNaN(pageAsNum) && pageAsNum !== 0) {
-      setPage(pageAsNum);
-    } else {
-      // redirect to first page
-      setPage(1);
-    }
-  }, [params.get("page")]);
+  const page = normaliseChapterPage(params.get("page"));
 
   const pageSize = 15;
 
@@ -43,9 +38,7 @@ export default function ChaptersClient() {
 
   if (isError) {
     if (error.status === 404) {
-      // redirect to first page
-      setPage(1);
-      return;
+      return <p className="mt-12">No Chapters available for viewing.</p>;
     }
     console.log(error);
 
@@ -101,7 +94,9 @@ export default function ChaptersClient() {
                 description={chapter.desc}
                 color={chapter.colour}
                 initials={initials}
-                onView={() => (location.href = `/chapters/${chapter.id}`)}
+                onView={() =>
+                  (location.href = `/chapters?chapter=${chapter.id}`)
+                }
               />
             );
           } else {
@@ -114,7 +109,9 @@ export default function ChaptersClient() {
                 description={chapter.desc}
                 color={chapter.colour}
                 imageUrl={chapter.logo}
-                onView={() => (location.href = `/chapters/${chapter.id}`)}
+                onView={() =>
+                  (location.href = `/chapters?chapter=${chapter.id}`)
+                }
               />
             );
           }
