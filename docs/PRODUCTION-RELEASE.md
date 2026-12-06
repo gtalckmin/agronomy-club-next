@@ -9,7 +9,7 @@ This runbook releases the managed Agronomy Club stack to `https://agronomy-club.
 - **Live website:** `https://agronomy-club.web.app`
 - **Production region:** `asia-southeast1`
 - **Production API:** `agronomy-club-api-prod`
-- **Production database:** `agronomy-club-postgres-prod`
+- **Production database:** Neon project `misty-math-06962308`, branch `production` (formerly Cloud SQL `agronomy-club-postgres-prod`)
 - **Production migration job:** `agronomy-club-migrate-prod`
 - **Production Firestore importer job:** `agronomy-club-import-firestore-members-prod`
 - **Previous live Hosting version:** `3c44a8ab43b9413c`
@@ -98,6 +98,22 @@ and passed API health, admin login, and public-site smoke checks.
 | API healthcheck                  | HTTP 200                                                        |
 | Admin login                      | HTTP 200, redirected to `/admin/login/`                        |
 | Public website                   | HTTP 200                                                        |
+
+### 6 December 2026: Database moved to Neon
+
+The production database moved from Cloud SQL (`db-f1-micro`, always on) to Neon's free serverless Postgres to remove the largest fixed monthly cost. The API image was not rebuilt; only the database configuration changed.
+
+| Field                         | Recorded value                                                                  |
+| ----------------------------- | ------------------------------------------------------------------------------- |
+| Neon project / branch         | `misty-math-06962308` / `production`, PostgreSQL 16, `aws-ap-southeast-1`        |
+| Copy method                   | `pg_dump -Fc --no-owner --no-acl` via Cloud SQL Auth Proxy, `pg_restore` to Neon direct host |
+| Verification                  | All 18 `public` tables matched row counts; no Cloud SQL writes after the dump   |
+| Cloud Run revision            | `agronomy-club-api-prod-00006-jif` (same image digest `sha256:261ba476…`)       |
+| API database settings         | `POSTGRES_HOST` = Neon pooled host, `PGSSLMODE=require`, `POSTGRES_PASSWORD` from secret `agronomy-club-neon-db-password:1`, Cloud SQL attachment removed |
+| Migration job                 | Live image, Neon direct host; run reported "No migrations to apply"             |
+| Smoke tests                   | Ping `Pong!`; Admin 302 to login on Cloud Run host and `admin.agronomyclub.org`; chapters 200 with CORS for `.org`, `.au`, `web.app` |
+
+**Rollback:** `gcloud run services update-traffic agronomy-club-api-prod --to-revisions=agronomy-club-api-prod-00005-2qp=100 --region=asia-southeast1 --project=agronomy-club`. Revision `00005-2qp` still uses Cloud SQL. Any writes made on Neon after the cutover must be copied back first. Keep Cloud SQL until the Neon setup has been stable for about a week.
 
 ## Deferred Firestore member import
 

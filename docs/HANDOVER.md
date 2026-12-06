@@ -1,6 +1,6 @@
 # Agronomy Club project handover
 
-**Last verified:** 20 September 2026 (AWST)
+**Last verified:** 6 December 2026 (AWST)
 
 This is the current operational source of truth. Read it with [PRODUCTION-RELEASE.md](PRODUCTION-RELEASE.md) and [ADMIN-ACCESS.md](ADMIN-ACCESS.md). [DEPLOYMENT-STRATEGY.md](DEPLOYMENT-STRATEGY.md) records earlier planning and may describe proposed `.org` domains that are not live.
 
@@ -13,7 +13,7 @@ Visitors
   └─ www.agronomyclub.au and agronomy-club.web.app
        └─ Firebase Hosting: static Next.js export (client/out)
             └─ HTTPS requests to Django API on Cloud Run
-                 └─ Cloud SQL for PostgreSQL
+                 └─ Neon serverless PostgreSQL (aws-ap-southeast-1)
 
 Firebase Authentication ── member identity
 Firestore ── retained legacy user records
@@ -32,13 +32,15 @@ The application provides chapters, events, resources, quizzes, alumni, Firebase 
 | Firebase Hosting site           | `agronomy-club`                                                           |
 | Frontend source                 | `client/`, built as a static export                                       |
 | Production API                  | Cloud Run `agronomy-club-api-prod`, `asia-southeast1`                     |
-| API revision                    | `agronomy-club-api-prod-00005-2qp`, 100% traffic at verification          |
+| API revision                    | `agronomy-club-api-prod-00006-jif`, 100% traffic at verification          |
 | Cloud Run billing               | Request-based billing; CPU throttling enabled                             |
 | API origin compiled into client | `https://agronomy-club-api-prod-869412139245.asia-southeast1.run.app/api` |
 | Cloud Run reported URL          | `https://agronomy-club-api-prod-q7uvfi4yhq-as.a.run.app`                  |
-| Database                        | Cloud SQL `agronomy-club-postgres-prod`, PostgreSQL 16                    |
-| Cloud SQL connection            | `agronomy-club:asia-southeast1:agronomy-club-postgres-prod`               |
-| Database status                 | Runnable, backups enabled, `db-f1-micro` tier                             |
+| Database                        | Neon project `agronomy-club` (`misty-math-06962308`), branch `production`, PostgreSQL 16, `aws-ap-southeast-1` |
+| Database connection             | Pooled host `ep-blue-salad-bi1g5q3k-pooler.c-5.ap-southeast-1.aws.neon.tech` (API); direct host without `-pooler` (migration job) |
+| Database password               | Secret Manager `agronomy-club-neon-db-password`                           |
+| Database status                 | Free plan, scales to zero after 5 minutes idle; 6-hour restore window     |
+| Former database                 | Cloud SQL `agronomy-club-postgres-prod`, retained for rollback until decommissioned |
 | Firebase Auth                   | Email/password and Google member identity providers                        |
 | Firestore                       | Existing native default database in `nam5`                                |
 | Staging API                     | Cloud Run `agronomy-club-api-staging`, revision `00006-hfl`               |
@@ -126,9 +128,9 @@ Never print, paste, commit, or send that password. Reset a lost password using a
 
 Firebase deployment creates a local `.firebase/` cache; it is ignored.
 
-### Backend: Cloud Run and Cloud SQL
+### Backend: Cloud Run and Neon
 
-Build the Django image using [deploy/cloudbuild-api-prod.yaml](../deploy/cloudbuild-api-prod.yaml), deploy an immutable digest to `agronomy-club-api-prod`, and run the dedicated migration job only when migrations changed. The runtime uses Cloud SQL through its Unix socket and service account `agronomy-club-api-prod@agronomy-club.iam.gserviceaccount.com`.
+Build the Django image using [deploy/cloudbuild-api-prod.yaml](../deploy/cloudbuild-api-prod.yaml), deploy an immutable digest to `agronomy-club-api-prod`, and run the dedicated migration job only when migrations changed. The runtime connects to Neon over TLS (`PGSSLMODE=require`) through the pooled host and uses service account `agronomy-club-api-prod@agronomy-club.iam.gserviceaccount.com`.
 
 Required production configuration includes:
 
@@ -174,7 +176,7 @@ cd server && poetry run python manage.py test --settings=api.test_settings
 - Never commit `.env`, `.env.prod`, `client/.env.production`, service-account keys, database exports, or passwords.
 - Production secrets remain in Secret Manager. Restrict access to the runtime identity or an explicitly authorised administrative identity.
 - The API permits only the two exact frontend origins listed above. Add a browser origin only as part of a tested release.
-- Cloud SQL currently has public IPv4 enabled. Plan a reviewed hardening task for network access; do not disable it until the Cloud Run connection and maintenance path have been verified.
+- The database moved from Cloud SQL to Neon on 6 December 2026 to cut fixed cost. Neon's free plan keeps only a 6-hour restore window, so take regular `pg_dump` backups. Decommission the Cloud SQL instances only after the Neon cutover has been stable for about a week.
 - Durable Cloud Storage-backed media storage, backup, and restore procedures are not yet implemented. Do not rely on Admin uploads as durable production media until this is completed and tested.
 - Compose, GHCR, Nginx, and Watchtower remain useful self-managed material, but are not the active production deployment path.
 
@@ -182,7 +184,7 @@ cd server && poetry run python manage.py test --settings=api.test_settings
 
 1. Plan and approve a Firestore member migration. Begin with the documented dry-run gate and reconcile counts before any write.
 2. Establish Cloud Storage-backed media, database/media backup, and a restore exercise.
-3. Review Cloud SQL network exposure, IAM, monitoring, and budget alerts.
+3. Add scheduled Neon `pg_dump` backups, then decommission Cloud SQL and staging resources and add budget alerts.
 4. Reconcile historic `.org` references after the domain strategy is decided.
 5. Merge reviewed work into `main`. The current work is on `feat/plant-landing-security`; the last application hotfix is `f906d16`. Refresh this handover after each release.
 

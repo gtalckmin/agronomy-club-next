@@ -258,7 +258,14 @@ DATABASES = {
             else os.environ.get("POSTGRES_HOST", "host.docker.internal")
         ),
         "PORT": os.environ.get("POSTGRES_PORT", "5432"),
-        "CONN_MAX_AGE": 60 if IS_PRODUCTION else 0,
+        # Serverless Postgres (e.g. Neon) scales to zero when idle; keeping
+        # connections open would hold it awake, so the default is 0.
+        "CONN_MAX_AGE": int(os.environ.get("POSTGRES_CONN_MAX_AGE", "0")),
+        "OPTIONS": {
+            "sslmode": os.environ.get(
+                "POSTGRES_SSLMODE", os.environ.get("PGSSLMODE", "prefer")
+            )
+        },
     }
 }
 
