@@ -40,7 +40,7 @@ The application provides chapters, events, resources, quizzes, alumni, Firebase 
 | Database connection             | Pooled host `ep-blue-salad-bi1g5q3k-pooler.c-5.ap-southeast-1.aws.neon.tech` (API); direct host without `-pooler` (migration job) |
 | Database password               | Secret Manager `agronomy-club-neon-db-password`                           |
 | Database status                 | Free plan, scales to zero after 5 minutes idle; 6-hour restore window     |
-| Former database                 | Cloud SQL `agronomy-club-postgres-prod`, retained for rollback until decommissioned |
+| Database backups                | Daily 03:00 Perth `pg_dump` to `gs://agronomy-club-db-backups/neon/` (30-day retention); final Cloud SQL export in `cloudsql-final/` |
 | Firebase Auth                   | Email/password and Google member identity providers                        |
 | Firestore                       | Existing native default database in `nam5`                                |
 | Staging API                     | Cloud Run `agronomy-club-api-staging`, revision `00006-hfl`               |
@@ -176,7 +176,7 @@ cd server && poetry run python manage.py test --settings=api.test_settings
 - Never commit `.env`, `.env.prod`, `client/.env.production`, service-account keys, database exports, or passwords.
 - Production secrets remain in Secret Manager. Restrict access to the runtime identity or an explicitly authorised administrative identity.
 - The API permits only the two exact frontend origins listed above. Add a browser origin only as part of a tested release.
-- The database moved from Cloud SQL to Neon on 6 December 2026 to cut fixed cost. Neon's free plan keeps only a 6-hour restore window, so take regular `pg_dump` backups. Decommission the Cloud SQL instances only after the Neon cutover has been stable for about a week.
+- The database moved from Cloud SQL to Neon on 6 December 2026 to cut fixed cost. Neon's free plan keeps only a 6-hour restore window, so take regular `pg_dump` backups. Both Cloud SQL instances were deleted on 7 December 2026. A daily backup job copies Neon to Cloud Storage.
 - Durable Cloud Storage-backed media storage, backup, and restore procedures are not yet implemented. Do not rely on Admin uploads as durable production media until this is completed and tested.
 - Compose, GHCR, Nginx, and Watchtower remain useful self-managed material, but are not the active production deployment path.
 
@@ -184,7 +184,7 @@ cd server && poetry run python manage.py test --settings=api.test_settings
 
 1. Plan and approve a Firestore member migration. Begin with the documented dry-run gate and reconcile counts before any write.
 2. Establish Cloud Storage-backed media, database/media backup, and a restore exercise.
-3. Add scheduled Neon `pg_dump` backups, then decommission Cloud SQL and staging resources and add budget alerts.
+3. Decide whether to remove the staging stack (its database no longer exists) and legacy leftovers, and add budget alerts.
 4. Reconcile historic `.org` references after the domain strategy is decided.
 5. Merge reviewed work into `main`. The current work is on `feat/plant-landing-security`; the last application hotfix is `f906d16`. Refresh this handover after each release.
 

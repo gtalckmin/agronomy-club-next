@@ -113,7 +113,13 @@ The production database moved from Cloud SQL (`db-f1-micro`, always on) to Neon'
 | Migration job                 | Live image, Neon direct host; run reported "No migrations to apply"             |
 | Smoke tests                   | Ping `Pong!`; Admin 302 to login on Cloud Run host and `admin.agronomyclub.org`; chapters 200 with CORS for `.org`, `.au`, `web.app` |
 
-**Rollback:** `gcloud run services update-traffic agronomy-club-api-prod --to-revisions=agronomy-club-api-prod-00005-2qp=100 --region=asia-southeast1 --project=agronomy-club`. Revision `00005-2qp` still uses Cloud SQL. Any writes made on Neon after the cutover must be copied back first. Keep Cloud SQL until the Neon setup has been stable for about a week.
+**Backups:** bucket `gs://agronomy-club-db-backups` (asia-southeast1, private).
+- `cloudsql-final/agronomy_club-20261206-1430.sql.gz`: final Cloud SQL export, kept with no expiry.
+- `neon/`: `pg_dump -Fc` files from Cloud Run job `agronomy-club-neon-backup` (image `postgres:16`, service account `agronomy-club-db-backup`, bucket mounted at `/backups`). Files are deleted after 30 days.
+- Run a backup manually with `gcloud run jobs execute agronomy-club-neon-backup --region=asia-southeast1 --project=agronomy-club --wait`. Cloud Scheduler job `agronomy-club-neon-backup-daily` (asia-southeast1) runs it daily at 03:00 Australia/Perth.
+- Restore with `pg_restore --no-owner --no-acl -d <neon-direct-url> <file>.dump`.
+
+**Cloud SQL decommissioned (7 December 2026):** after a clean day on Neon, `agronomy-club-postgres-prod` and `agronomy-club-postgres-staging` were deleted. Revision `00005-2qp` can no longer serve traffic. To recover data, restore the newest dump in `gs://agronomy-club-db-backups/neon/`, or the final Cloud SQL export, into a Neon branch. The Firestore importer job now targets Neon. Its service account still gets Secret Manager access only temporarily, when an import is approved.
 
 ## Deferred Firestore member import
 
