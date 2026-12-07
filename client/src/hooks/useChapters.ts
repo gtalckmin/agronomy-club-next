@@ -3,6 +3,8 @@ import { AxiosError } from "axios";
 
 import api from "@/lib/api";
 
+import { chapterListParams } from "./chapter-query";
+
 type PaginatedResponse<T> = {
   count: number;
   next: string | null;
@@ -26,10 +28,7 @@ export const useChapters = (page: number = 1, pageSize: number) => {
     queryFn: () =>
       api
         .get<PaginatedResponse<ApiChapterList>>("/chapters/", {
-          params: {
-            page,
-            pageSize,
-          },
+          params: chapterListParams(page, pageSize),
         })
         .then((res) => res.data),
     retry: (failureCount, error) => {

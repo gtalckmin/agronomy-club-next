@@ -8,11 +8,15 @@ The permanent Django Admin address is:
 https://admin.agronomyclub.org/admin/
 ```
 
-**Provisioning status:** pending. As of 19 September 2026, the `admin` DNS name has no record and `agronomyclub.org` is not verified for a Cloud Run domain mapping in project `agronomy-club`.
+**Provisioning status:** live. The hostname is mapped to the production Cloud Run service and returns the Django Admin login page over HTTPS.
 
 It is a dedicated administrative subdomain, separate from the public website at `www.agronomyclub.au` and the Firebase Hosting fallback at `agronomy-club.web.app`.
 
 Do not route Django Admin through `www.agronomyclub.org/admin/`. The public site is served by Firebase Hosting, while Django Admin uses session and CSRF cookies. Sending that session-based application through the public Hosting route risks incorrect proxy and cookie behaviour.
+
+The supported staff URL is the dedicated hostname above. `https://agronomyclub.org/admin/`
+is not a client route and should only be used if a separately reviewed reverse
+proxy is provisioned for Django sessions and CSRF.
 
 ## Target service
 
@@ -23,7 +27,7 @@ agronomy-club-api-prod
 https://agronomy-club-api-prod-869412139245.asia-southeast1.run.app
 ```
 
-The generated Cloud Run URL remains an operational fallback only. Staff should use the permanent `admin.agronomyclub.org/admin/` address once DNS and certificate provisioning are complete.
+The generated Cloud Run URL remains an operational fallback only. Staff should use the permanent `admin.agronomyclub.org/admin/` address.
 
 ## Provisioning checklist
 
@@ -31,7 +35,7 @@ The generated Cloud Run URL remains an operational fallback only. Staff should u
 2. Create the `admin.agronomyclub.org` Cloud Run domain mapping for `agronomy-club-api-prod` in `asia-southeast1`.
 3. Add the mapping's generated DNS resource records at the domain's DNS provider and wait for certificate provisioning.
 4. Route the hostname only to `agronomy-club-api-prod`; do not route it through Firebase Hosting.
-5. Update the Cloud Run service environment so `API_ALLOWED_HOSTS` includes both the generated Cloud Run hostname and `admin.agronomyclub.org`.
+5. Update the Cloud Run service environment so `API_ALLOWED_HOSTS` includes both the generated Cloud Run hostname and `admin.agronomyclub.org`. Keep the public API origins configured as `https://agronomyclub.org`, `https://www.agronomyclub.org`, `https://www.agronomyclub.au`, and `https://agronomy-club.web.app`.
 6. Deploy the service configuration and verify `https://admin.agronomyclub.org/admin/` redirects unauthenticated visitors to `/admin/login/?next=/admin/`.
 7. Sign in with a Django staff account, make one harmless read-only change, sign out, and confirm the next request returns to the login page.
 8. Keep the public website origins in `FRONTEND_URL` and `FRONTEND_EXTRA_ORIGINS`. The admin hostname does not need browser CORS access because its Django session stays same-origin.

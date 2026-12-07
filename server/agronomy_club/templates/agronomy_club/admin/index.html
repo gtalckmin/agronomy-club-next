@@ -1,0 +1,155 @@
+{% extends "admin/base.html" %}
+
+{% load i18n %}
+
+{% block title %}Agronomy Club operations | {{ site_title }}{% endblock %}
+
+{% block branding %}
+    {% include "unfold/helpers/site_branding.html" %}
+{% endblock %}
+
+{% block content %}
+    <div class="ac-dashboard">
+        <section class="ac-hero" aria-labelledby="dashboard-title">
+            <div class="ac-hero-copy">
+                <p class="ac-eyebrow">Agronomy Club · Operations center</p>
+                <h1 id="dashboard-title">Welcome back, {{ dashboard.greeting_name }}.</h1>
+                <p class="ac-hero-description">
+                    Keep chapters, members, events, and learning material moving forward from one place.
+                </p>
+                <div class="ac-action-row" aria-label="Quick actions">
+                    {% for action in dashboard.quick_actions %}
+                        <a class="ac-button ac-button-primary" href="{{ action.link }}">
+                            <span class="material-symbols-outlined" aria-hidden="true">{{ action.icon }}</span>
+                            {{ action.label }}
+                        </a>
+                    {% empty %}
+                        <a class="ac-button ac-button-primary" href="{% url 'admin:index' %}">Open admin areas</a>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="ac-hero-mark" aria-hidden="true">
+                <span>AC</span>
+                <small>FIELD<br>CONNECTED</small>
+            </div>
+        </section>
+
+        <section class="ac-section" aria-labelledby="metrics-heading">
+            <div class="ac-section-heading">
+                <div>
+                    <p class="ac-eyebrow ac-eyebrow-muted">Your workspace</p>
+                    <h2 id="metrics-heading">At a glance</h2>
+                </div>
+                <span class="ac-section-note">Live database totals</span>
+            </div>
+            <div class="ac-metric-grid">
+                {% for metric in dashboard.metrics %}
+                    <a class="ac-metric-card ac-tone-{{ metric.tone }}" href="{{ metric.link }}">
+                        <div class="ac-metric-topline">
+                            <span class="ac-icon-badge" aria-hidden="true">
+                                <span class="material-symbols-outlined">{{ metric.icon }}</span>
+                            </span>
+                            <span class="ac-metric-count">{{ metric.count }}</span>
+                        </div>
+                        <strong>{{ metric.label }}</strong>
+                        <span>{{ metric.description }}</span>
+                        <span class="ac-card-link">Manage {{ metric.label|lower }} <span aria-hidden="true">→</span></span>
+                    </a>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="ac-section" aria-labelledby="attention-heading">
+            <div class="ac-section-heading">
+                <div>
+                    <p class="ac-eyebrow ac-eyebrow-muted">Keep things healthy</p>
+                    <h2 id="attention-heading">Needs attention</h2>
+                </div>
+            </div>
+            <div class="ac-attention-grid">
+                {% for item in dashboard.attention_items %}
+                    <a class="ac-attention-card ac-attention-{{ item.tone }}" href="{{ item.link }}">
+                        <span class="ac-attention-icon material-symbols-outlined" aria-hidden="true">
+                            {% if item.count %}priority_high{% else %}check_circle{% endif %}
+                        </span>
+                        <span class="ac-attention-copy">
+                            <strong>{{ item.label }}</strong>
+                            <span>{{ item.description }}</span>
+                        </span>
+                        <span class="ac-attention-count">{{ item.count }}</span>
+                    </a>
+                {% endfor %}
+            </div>
+        </section>
+
+        <div class="ac-content-grid">
+            <section class="ac-panel" aria-labelledby="events-heading">
+                <div class="ac-panel-heading">
+                    <div>
+                        <p class="ac-eyebrow ac-eyebrow-muted">What is coming up</p>
+                        <h2 id="events-heading">Upcoming events</h2>
+                    </div>
+                    <a class="ac-text-link" href="{% url 'admin:agronomy_club_event_changelist' %}">View all <span aria-hidden="true">→</span></a>
+                </div>
+                <div class="ac-list">
+                    {% for event in dashboard.upcoming_events %}
+                        <a class="ac-list-row" href="{% url 'admin:agronomy_club_event_change' event.pk %}">
+                            <time class="ac-date-chip" datetime="{{ event.date|date:'c' }}">
+                                <span>{{ event.date|date:'M' }}</span>
+                                <strong>{{ event.date|date:'j' }}</strong>
+                            </time>
+                            <span class="ac-list-copy">
+                                <strong>{{ event.title }}</strong>
+                                <span>{{ event.chapter.name }} · {{ event.location }}</span>
+                            </span>
+                            <span class="material-symbols-outlined ac-row-arrow" aria-hidden="true">chevron_right</span>
+                        </a>
+                    {% empty %}
+                        <div class="ac-empty-state">
+                            <span class="material-symbols-outlined" aria-hidden="true">event_available</span>
+                            <strong>No upcoming events</strong>
+                            <span>Schedule the next field activity when it is ready.</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <section class="ac-panel" aria-labelledby="activity-heading">
+                <div class="ac-panel-heading">
+                    <div>
+                        <p class="ac-eyebrow ac-eyebrow-muted">Team trail</p>
+                        <h2 id="activity-heading">Recent activity</h2>
+                    </div>
+                </div>
+                <div class="ac-list">
+                    {% for activity in dashboard.recent_activity %}
+                        <div class="ac-list-row ac-activity-row">
+                            <span class="ac-activity-avatar" aria-hidden="true">{{ activity.user.username|first|upper }}</span>
+                            <span class="ac-list-copy">
+                                <strong>{{ activity.user.get_username }}</strong>
+                                <span>{{ activity.get_action_flag_display }} · {{ activity.object_repr }}</span>
+                            </span>
+                            <time class="ac-activity-time" datetime="{{ activity.action_time|date:'c' }}">{{ activity.action_time|date:'j M' }}</time>
+                        </div>
+                    {% empty %}
+                        <div class="ac-empty-state">
+                            <span class="material-symbols-outlined" aria-hidden="true">history</span>
+                            <strong>No recent activity</strong>
+                            <span>Changes made by staff will appear here.</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            </section>
+        </div>
+
+        <section class="ac-section ac-directory" aria-labelledby="directory-heading">
+            <div class="ac-section-heading">
+                <div>
+                    <p class="ac-eyebrow ac-eyebrow-muted">Everything in one place</p>
+                    <h2 id="directory-heading">Administration areas</h2>
+                </div>
+            </div>
+            {% include "unfold/helpers/app_list_default.html" %}
+        </section>
+    </div>
+{% endblock %}

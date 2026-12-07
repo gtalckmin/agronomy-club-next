@@ -13,6 +13,8 @@ https://docs.djangoproject.com/en/5.0/ref/settings/
 import os
 from pathlib import Path
 
+from django.templatetags.static import static
+from django.urls import reverse_lazy
 from dotenv import load_dotenv
 from api.deployment import required_environment, split_origins
 
@@ -34,8 +36,14 @@ FRONTEND_URL = (
     if IS_PRODUCTION
     else os.environ.get("FRONTEND_URL", "http://localhost:3000")
 ).rstrip("/")
+PRODUCTION_FRONTEND_ORIGINS = [
+    "https://agronomyclub.org",
+    "https://www.agronomyclub.org",
+]
+PRODUCTION_ADMIN_HOSTS = ["admin.agronomyclub.org"]
 FRONTEND_ORIGINS = [
     FRONTEND_URL,
+    *(PRODUCTION_FRONTEND_ORIGINS if IS_PRODUCTION else []),
     *split_origins(os.environ.get("FRONTEND_EXTRA_ORIGINS", "")),
 ]
 
@@ -49,7 +57,10 @@ SECRET_KEY = required_environment("API_SECRET_KEY")
 DEBUG = APP_ENV == "DEVELOPMENT"
 
 ALLOWED_HOSTS = (
-    required_environment("API_ALLOWED_HOSTS").split()
+    [
+        *required_environment("API_ALLOWED_HOSTS").split(),
+        *PRODUCTION_ADMIN_HOSTS,
+    ]
     if IS_PRODUCTION
     else os.environ.get("API_ALLOWED_HOSTS", ".localhost 127.0.0.1 [::1]").split()
 )
@@ -75,6 +86,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -120,32 +132,99 @@ TEMPLATES = [
 ]
 
 UNFOLD = {
+    "SITE_HEADER": "Agronomy Club",
+    "SITE_TITLE": "Agronomy Club Admin",
+    "SITE_SUBHEADER": "Content and member operations",
+    "SITE_URL": "/admin/",
+    "DASHBOARD_CALLBACK": "agronomy_club.admin_dashboard.dashboard_callback",
+    "STYLES": [
+        lambda request: static("css/admin-dashboard.css")
+        if IS_PRODUCTION
+        else "/static/css/admin-dashboard.css"
+    ],
+    "SIDEBAR": {
+        "show_search": True,
+        "show_all_applications": False,
+        "navigation": [
+            {
+                "title": "Content",
+                "separator": True,
+                "items": [
+                    {
+                        "title": "Chapters",
+                        "icon": "agriculture",
+                        "link": reverse_lazy("admin:agronomy_club_chapter_changelist"),
+                    },
+                    {
+                        "title": "Events",
+                        "icon": "event",
+                        "link": reverse_lazy("admin:agronomy_club_event_changelist"),
+                    },
+                    {
+                        "title": "Resources",
+                        "icon": "menu_book",
+                        "link": reverse_lazy("admin:agronomy_club_resource_changelist"),
+                    },
+                    {
+                        "title": "Quizzes",
+                        "icon": "quiz",
+                        "link": reverse_lazy("admin:agronomy_club_quiz_changelist"),
+                    },
+                ],
+            },
+            {
+                "title": "People",
+                "separator": True,
+                "items": [
+                    {
+                        "title": "Members",
+                        "icon": "groups",
+                        "link": reverse_lazy("admin:agronomy_club_user_changelist"),
+                    },
+                    {
+                        "title": "Chapter memberships",
+                        "icon": "badge",
+                        "link": reverse_lazy("admin:agronomy_club_chaptermembership_changelist"),
+                    },
+                ],
+            },
+        ],
+    },
     "COLORS": {
         "base": {
-            "50": "#fcfbf7",
-            "100": "#fcfbf7",
-            "200": "#d7e2d4",
-            "300": "#3F7D27",
-            "600": "#3F7D27",
+            "50": "#fbfcf8",
+            "100": "#f3f7ef",
+            "200": "#e4ecdf",
+            "300": "#c7d8bf",
+            "400": "#8ca486",
+            "500": "#60785f",
+            "600": "#445a44",
+            "700": "#334633",
+            "800": "#263528",
+            "900": "#1c281e",
+            "950": "#111912",
         },
         "primary": {
-            "50": "#fcfbf7",
-            "100": "#fcfbf7",
-            "200": "#d7e2d4",
-            "300": "#3F7D27",
-            "400": "#3F7D27",
-            "500": "#166534",
-            "600": "#166534",
-            "700": "#166534",
+            "50": "#f0f9f1",
+            "100": "#dff1e1",
+            "200": "#bfe3c3",
+            "300": "#8dc995",
+            "400": "#54a866",
+            "500": "#2f8548",
+            "600": "#216b38",
+            "700": "#18552c",
+            "800": "#123f23",
+            "900": "#0d2f1b",
+            "950": "#071d10",
         },
         "font": {
-            "subtle-light": "#d7e2d4",  # text-base-500
-            "subtle-dark": "#d7e2d4",  # text-base-400
-            "default-light": "#3F7D27",  # text-base-600
-            "default-dark": "#fcfbf7",  # text-base-300
-            "light-important": "#166534",  # text-base-700
-            "dark-important": "#166534",  # text-base-200
-        }
+            "subtle-light": "#60785f",
+            "subtle-dark": "#8ca486",
+            "default-light": "#445a44",
+            "default-dark": "#f3f7ef",
+            "light-important": "#216b38",
+            "dark-important": "#bfe3c3",
+        },
     }
 }
 
@@ -179,7 +258,14 @@ DATABASES = {
             else os.environ.get("POSTGRES_HOST", "host.docker.internal")
         ),
         "PORT": os.environ.get("POSTGRES_PORT", "5432"),
-        "CONN_MAX_AGE": 60 if IS_PRODUCTION else 0,
+        # Serverless Postgres (e.g. Neon) scales to zero when idle; keeping
+        # connections open would hold it awake, so the default is 0.
+        "CONN_MAX_AGE": int(os.environ.get("POSTGRES_CONN_MAX_AGE", "0")),
+        "OPTIONS": {
+            "sslmode": os.environ.get(
+                "POSTGRES_SSLMODE", os.environ.get("PGSSLMODE", "prefer")
+            )
+        },
     }
 }
 
@@ -229,6 +315,13 @@ STATIC_ROOT = BASE_DIR / "static_files"
 # This is where to _find_ static files when 'collectstatic' is run.
 # These files are then copied to the STATIC_ROOT location.
 STATICFILES_DIRS = [BASE_DIR / "static"]
+
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+    },
+}
 
 # The directory to store images and other media
 MEDIA_ROOT = BASE_DIR/"media"
